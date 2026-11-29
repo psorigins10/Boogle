@@ -3,3 +3,4 @@ GlassPanel GlassPanel.qml
 GlassButton GlassButton.qml
 GlassStackView GlassStackView.qml
 AuroraBackground AuroraBackground.qml
+GlassInput GlassInput.qml
