@@ -22,8 +22,8 @@ Boogle is an all-in-one desktop productivity application built with Python, PySi
 ### Login
 ![Login](desktop/qml/assets/images/Boogle_LG_Page.png)
 
-### Forgot Password
-![Forgot Password](desktop/qml/assets/images/Boogle_FYP_Page.png)
+### Saved Accounts
+![Forgot Password](desktop/qml/assets/images/Boogle_SA_Page.png)
 
 ### DashBoard
 ![DashBoard](desktop/qml/assets/images/Boogle_DSB_Page.png)
