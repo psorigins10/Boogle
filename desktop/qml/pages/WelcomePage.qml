@@ -1,458 +1,164 @@
 import QtQuick
 import QtQuick.Controls
+import "../components/glass"
 
 Item {
     id: page
-
-    // Signal emitted when the user clicks Get Started.
     signal getStarted()
 
-    // ========================================================
-    // MAIN LAYOUT
-    // ========================================================
+    AuroraBackground {
+        id: aurora
+        anchors.fill: parent
+    }
 
     Row {
-        id: mainLayout
-
         anchors.fill: parent
-
-        anchors.leftMargin: 75
-        anchors.rightMargin: 75
-
-        spacing: page.width * 0.04
-
-        // ====================================================
-        // LEFT SIDE - GLASSMORPHISM ILLUSTRATION
-        // ====================================================
+        anchors.leftMargin: Math.max(42, page.width * 0.07)
+        anchors.rightMargin: Math.max(42, page.width * 0.07)
+        anchors.topMargin: 28
+        anchors.bottomMargin: 28
+        spacing: 36
 
         Item {
-            id: illustration
+            width: parent.width * 0.49
+            height: parent.height
 
-            width: mainLayout.width * 0.46
-            height: mainLayout.height
+            Column {
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width * 0.92
+                spacing: 24
 
-            // -----------------------------------------------
-            // BACK PURPLE GLASS CARD
-            // -----------------------------------------------
-
-            Rectangle {
-                width: 225
-                height: 295
-
-                anchors.centerIn: parent
-
-                anchors.horizontalCenterOffset: -65
-                anchors.verticalCenterOffset: 45
-
-                radius: 22
-
-                rotation: -9
-
-                color: "#34216D"
-
-                border.width: 1
-                border.color: "#8B5CF6"
-
-                opacity: 0.9
-
-                // Subtle floating rotation.
-                SequentialAnimation on rotation {
-                    loops: Animation.Infinite
-
-                    NumberAnimation {
-                        to: -6
-                        duration: 3500
-                        easing.type: Easing.InOutSine
+                Row {
+                    spacing: 14
+                    Image {
+                        width: 58
+                        height: 58
+                        source: "../assets/boogle-mark.svg"
+                        fillMode: Image.PreserveAspectFit
                     }
-
-                    NumberAnimation {
-                        to: -9
-                        duration: 3500
-                        easing.type: Easing.InOutSine
-                    }
-                }
-            }
-
-            // -----------------------------------------------
-            // MAIN BROWSER CARD
-            // -----------------------------------------------
-
-            Rectangle {
-                id: browserCard
-
-                width: Math.min(370, illustration.width * 0.88)
-                height: 310
-
-                anchors.centerIn: parent
-
-                anchors.horizontalCenterOffset: 10
-
-                radius: 25
-
-                rotation: 5
-
-                clip: true
-
-                border.width: 1.5
-                border.color: "#60A5FA"
-
-                gradient: Gradient {
-                    GradientStop {
-                        position: 0.0
-                        color: "#294A91"
-                    }
-
-                    GradientStop {
-                        position: 0.55
-                        color: "#192E63"
-                    }
-
-                    GradientStop {
-                        position: 1.0
-                        color: "#101B3C"
-                    }
-                }
-
-                // Gentle floating movement.
-                SequentialAnimation on rotation {
-                    loops: Animation.Infinite
-
-                    NumberAnimation {
-                        to: 7
-                        duration: 4000
-                        easing.type: Easing.InOutSine
-                    }
-
-                    NumberAnimation {
-                        to: 4
-                        duration: 4000
-                        easing.type: Easing.InOutSine
-                    }
-                }
-
-                // -------------------------------------------
-                // BROWSER TITLE BAR
-                // -------------------------------------------
-
-                Rectangle {
-                    id: browserTitleBar
-
-                    width: parent.width
-                    height: 52
-
-                    color: "#3158A8"
-
-                    Row {
-                        anchors.left: parent.left
-                        anchors.leftMargin: 20
-
+                    Column {
                         anchors.verticalCenter: parent.verticalCenter
+                        spacing: 3
+                        Text {
+                            text: "BOOGLE"
+                            color: "#F6F7FF"
+                            font.pixelSize: 17
+                            font.bold: true
+                        }
+                        Text {
+                            text: "YOUR PERSONAL SPACE"
+                            color: "#8D9AB9"
+                            font.pixelSize: 9
+                            font.bold: true
+                        }
+                    }
+                }
 
-                        spacing: 10
+                Text {
+                    width: parent.width
+                    text: "Make room for\nwhat matters."
+                    color: "#FFFFFF"
+                    font.pixelSize: Math.min(52, page.width * 0.043)
+                    font.weight: Font.DemiBold
+                    lineHeight: 1.06
+                }
 
-                        Repeater {
-                            model: [
-                                "#60A5FA",
-                                "#38BDF8",
-                                "#A78BFA"
-                            ]
+                Text {
+                    width: parent.width * 0.85
+                    text: "A calmer home for your work, notes, tasks and the little things you want to keep close."
+                    color: "#AAB6D1"
+                    font.pixelSize: 15
+                    lineHeight: 1.5
+                    wrapMode: Text.WordWrap
+                }
 
-                            Rectangle {
-                                width: 13
-                                height: 13
-
-                                radius: 7
-
-                                color: modelData
+                Row {
+                    spacing: 10
+                    Repeater {
+                        model: ["FOCUS", "ORGANIZE", "FLOW"]
+                        delegate: Rectangle {
+                            width: label.implicitWidth + 24
+                            height: 30
+                            radius: 15
+                            color: "#FFFFFF10"
+                            border.color: "#FFFFFF20"
+                            Text {
+                                id: label
+                                anchors.centerIn: parent
+                                text: modelData
+                                color: "#C7D0EA"
+                                font.pixelSize: 9
+                                font.bold: true
                             }
                         }
                     }
                 }
-
-                // -------------------------------------------
-                // CENTER BOOGLE LOGO
-                // -------------------------------------------
-
-                Image {
-                    width: 105
-                    height: 105
-
-                    anchors.centerIn: parent
-
-                    anchors.verticalCenterOffset: -10
-
-                    source: "../assets/boogle-mark.svg"
-
-                    fillMode: Image.PreserveAspectFit
-                    smooth: true
-                }
-
-                // -------------------------------------------
-                // SEARCH BAR ILLUSTRATION
-                // -------------------------------------------
-
-                Rectangle {
-                    width: parent.width * 0.79
-                    height: 48
-
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.bottom: parent.bottom
-
-                    anchors.bottomMargin: 35
-
-                    radius: 25
-
-                    color: "#263F79"
-
-                    border.width: 1
-                    border.color: "#527BC6"
-
-                    Row {
-                        anchors.fill: parent
-
-                        anchors.leftMargin: 16
-                        anchors.rightMargin: 14
-
-                        spacing: 12
-
-                        Text {
-                            text: "⌕"
-
-                            color: "#FFFFFF"
-
-                            font.pixelSize: 29
-
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-
-                        Text {
-                            text: "Search something..."
-
-                            color: "#B9CCF5"
-
-                            font.pixelSize: 14
-
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-                    }
-                }
-            }
-
-            // -----------------------------------------------
-            // FLOATING DECORATIVE ORBS
-            // -----------------------------------------------
-
-            Rectangle {
-                width: 17
-                height: 17
-
-                radius: 9
-
-                color: "#38BDF8"
-
-                x: illustration.width * 0.79
-                y: illustration.height * 0.23
-
-                SequentialAnimation on y {
-                    loops: Animation.Infinite
-
-                    NumberAnimation {
-                        to: illustration.height * 0.20
-                        duration: 2200
-                    }
-
-                    NumberAnimation {
-                        to: illustration.height * 0.23
-                        duration: 2200
-                    }
-                }
-            }
-
-            Rectangle {
-                width: 12
-                height: 12
-
-                radius: 6
-
-                color: "#A855F7"
-
-                x: illustration.width * 0.12
-                y: illustration.height * 0.75
-
-                opacity: 0.8
             }
         }
 
-        // ====================================================
-        // RIGHT SIDE - WELCOME CONTENT
-        // ====================================================
-
-        Column {
-            id: welcomeContent
-
-            width: mainLayout.width * 0.44
-
+        GlassPanel {
+            id: welcomeCard
+            backdrop: aurora
+            width: parent.width * 0.43
+            height: parent.height * 0.78
             anchors.verticalCenter: parent.verticalCenter
+            radius: 30
+            tint: "#101B35"
+            blurAmount: 28
+            shadowOpacity: 0.28
 
-            spacing: 22
+            Column {
+                anchors.fill: parent
+                anchors.margins: 34
+                spacing: 20
 
-            // -----------------------------------------------
-            // BOOGLE BRANDING
-            // -----------------------------------------------
-
-            Row {
-                spacing: 14
-
-                Image {
-                    width: 50
-                    height: 54
-                    source: "../assets/boogle-mark.svg"
-                    fillMode: Image.PreserveAspectFit
+                Rectangle {
+                    width: 58
+                    height: 58
+                    radius: 18
+                    color: "#8B5CF626"
+                    border.color: "#B9A6FF55"
+                    Text {
+                        anchors.centerIn: parent
+                        text: "✦"
+                        color: "#C9B8FF"
+                        font.pixelSize: 28
+                    }
                 }
 
                 Text {
-                    text: "Boogle"
-
+                    width: parent.width
+                    text: "Welcome to Boogle"
                     color: "#FFFFFF"
-
-                    font.family: "Poppins"
-                    font.pixelSize: 34
+                    font.pixelSize: 28
                     font.weight: Font.DemiBold
-
-                    anchors.verticalCenter: parent.verticalCenter
-                }
-            }
-
-            // -----------------------------------------------
-            // MAIN HEADING
-            // -----------------------------------------------
-
-            Text {
-                width: parent.width
-
-                text: "Welcome to Boogle"
-
-                color: "#FFFFFF"
-
-                font.family: "Poppins"
-                font.pixelSize: Math.min(
-                    50,
-                    Math.max(36, page.width * 0.039)
-                )
-
-                font.weight: Font.Bold
-
-                wrapMode: Text.WordWrap
-
-                lineHeight: 1.1
-            }
-
-            // -----------------------------------------------
-            // DESCRIPTION
-            // -----------------------------------------------
-
-            Text {
-                width: parent.width
-
-                text: "A modern, fast, and secure desktop experience for your daily needs."
-
-                color: "#A0AEC0"
-
-                font.family: "Poppins"
-                font.pixelSize: 19
-
-                wrapMode: Text.WordWrap
-
-                lineHeight: 1.4
-            }
-
-            // Small gap before the button.
-            Item {
-                width: 1
-                height: 8
-            }
-
-            // -----------------------------------------------
-            // GET STARTED BUTTON
-            // -----------------------------------------------
-
-            Button {
-                id: getStartedButton
-
-                width: 260
-                height: 56
-
-                text: "Get Started  →"
-
-                font.family: "Poppins"
-                font.pixelSize: 18
-                font.weight: Font.DemiBold
-
-                onClicked: page.getStarted()
-
-                // Gradient button background.
-                background: Rectangle {
-                    radius: 28
-
-                    gradient: Gradient {
-                        GradientStop {
-                            position: 0.0
-
-                            color: getStartedButton.down
-                                   ? "#2563EB"
-                                   : getStartedButton.hovered
-                                     ? "#60A5FA"
-                                     : "#4F8BFF"
-                        }
-
-                        GradientStop {
-                            position: 1.0
-
-                            color: getStartedButton.down
-                                   ? "#7C3AED"
-                                   : getStartedButton.hovered
-                                     ? "#A78BFA"
-                                     : "#8B5CF6"
-                        }
-                    }
-
-                    // Soft glow beneath the button.
-                    Rectangle {
-                        anchors.fill: parent
-
-                        anchors.topMargin: 7
-
-                        radius: parent.radius
-
-                        color: "#8B5CF6"
-
-                        opacity: getStartedButton.hovered
-                                ? 0.32 : 0.12
-
-                        z: -1
-                    }
+                    wrapMode: Text.WordWrap
                 }
 
-                // Custom button typography.
-                contentItem: Text {
-                    text: getStartedButton.text
+                Text {
+                    width: parent.width
+                    text: "Your next chapter starts here."
+                    color: "#AAB6D1"
+                    font.pixelSize: 14
+                }
 
-                    color: "#FFFFFF"
+                Item { width: 1; height: 8 }
 
-                    font: getStartedButton.font
+                GlassButton {
+                    width: parent.width
+                    height: 54
+                    text: "Get Started  →"
+                    accent: "#8B5CF6"
+                    onClicked: page.getStarted()
+                }
 
+                Text {
+                    width: parent.width
+                    text: "A thoughtful space, designed around you."
+                    color: "#7786A8"
+                    font.pixelSize: 11
                     horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
-                }
-
-                // Small hover scale animation.
-                scale: hovered ? 1.035 : 1.0
-
-                Behavior on scale {
-                    NumberAnimation {
-                        duration: 160
-                        easing.type: Easing.OutCubic
-                    }
+                    wrapMode: Text.WordWrap
                 }
             }
         }
