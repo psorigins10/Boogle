@@ -5,6 +5,7 @@ import QtQuick.Window
 // Reusable components and application pages.
 import "pages"
 import "components"
+import "components/glass"
 
 
 ApplicationWindow {
