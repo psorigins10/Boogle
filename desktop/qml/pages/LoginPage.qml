@@ -1,34 +1,23 @@
-
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Layouts
-
-import "../components"
+import "../components/glass"
 
 Item {
     id: root
-
-    // Navigation signals.
     signal loginRequested(string email, string password, bool keepLoggedIn)
     signal signupRequested()
     signal forgotPasswordRequested()
     signal otpVerified(string email)
     signal loginCompleted(string email)
 
-    // UI state.
     property bool keepLoggedIn: false
     property string validationMessage: ""
     property string loginStage: "credentials"
 
-    // anchors.fill: parent
-
-    // ========================================================
-    // BACKEND CONNECTIONS
-    // ========================================================
+    AuroraBackground { id: aurora; anchors.fill: parent }
 
     Connections {
         target: authBackend
-
         function onLoginOTPSent(email) {
             root.loginStage = "otp"
             otpInput.text = ""
@@ -36,523 +25,297 @@ Item {
             root.validationMessage = ""
             otpInput.forceActiveFocus()
         }
-
         function onLoginSucceeded(email) {
             root.loginStage = "success"
             otpError.text = ""
-            root.validationMessage = ""
         }
-
         function onLoginOTPResent(message) {
             otpInput.text = ""
             otpError.text = message
+            otpInput.forceActiveFocus()
         }
-
         function onErrorOccurred(message) {
-            if (root.loginStage === "otp") {
+            if (root.loginStage === "otp")
                 otpError.text = message
-            } else {
+            else
                 root.validationMessage = message
-            }
         }
     }
 
-    // ========================================================
-    // LOGIN FORM
-    // ========================================================
-
-    Column {
-        id: loginForm
-
-        width: 390
-
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.verticalCenter: parent.verticalCenter
-        anchors.verticalCenterOffset: 15
-
-        spacing: 18
-
-        // ----------------------------------------------------
-        // BOOGLE LOGO
-        // ----------------------------------------------------
-
-        Image {
-            width: 65
-            height: 65
-
-            anchors.horizontalCenter: parent.horizontalCenter
-
-            source: "../assets/boogle-mark.svg"
-            fillMode: Image.PreserveAspectFit
-        }
-
-        // ----------------------------------------------------
-        // HEADING
-        // ----------------------------------------------------
+    GlassPanel {
+        id: card
+        backdrop: aurora
+        width: 440
+        height: Math.min(parent.height - 46, root.loginStage === "otp" ? 490 : 535)
+        anchors.centerIn: parent
+        radius: 28
+        tint: "#101A33"
+        blurAmount: 26
 
         Column {
-            width: parent.width
-            spacing: 7
+            anchors.fill: parent
+            anchors.margins: 34
+            spacing: 16
+
+            Image {
+                width: 52; height: 52
+                source: "../assets/boogle-mark.svg"
+                fillMode: Image.PreserveAspectFit
+                anchors.horizontalCenter: parent.horizontalCenter
+            }
 
             Text {
                 width: parent.width
-
-                text: root.loginStage === "credentials"
-                      ? "Welcome back!"
-                      : root.loginStage === "otp"
-                        ? "Verify your login"
-                        : "Login successful!"
-
+                text: root.loginStage === "credentials" ? "Welcome back"
+                    : root.loginStage === "otp" ? "Check your inbox"
+                    : "You're signed in"
                 color: "#FFFFFF"
-
-                font.pixelSize: 30
-                font.weight: Font.Bold
-
+                font.pixelSize: 27
+                font.weight: Font.DemiBold
                 horizontalAlignment: Text.AlignHCenter
             }
 
             Text {
                 width: parent.width
-
                 text: root.loginStage === "credentials"
-                      ? "Sign in to continue to Boogle."
-                      : root.loginStage === "otp"
-                        ? "Enter the 6-digit verification code."
-                        : "Welcome back to Boogle."
-
-                color: "#A0AEC0"
-                font.pixelSize: 14
-
+                    ? "Sign in to continue to your Boogle space."
+                    : root.loginStage === "otp"
+                        ? "Enter the 6-digit verification code sent to your email."
+                        : "Your login has been verified successfully."
+                color: "#9EACC9"
+                font.pixelSize: 12
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
             }
-        }
 
-        Item {
-            width: 1
-            height: 5
-        }
-
-        // ====================================================
-        // CREDENTIALS STAGE
-        // ====================================================
-
-        Column {
-            width: parent.width
-            spacing: 18
-
-            visible: root.loginStage === "credentials"
-
-            CustomTextField {
-                id: emailField
-
+            Column {
                 width: parent.width
+                spacing: 12
+                visible: root.loginStage === "credentials"
 
-                label: "Email address"
-                placeholder: "Enter your email address"
-
-                emailField: true
-            }
-
-            CustomTextField {
-                id: passwordField
-
-                width: parent.width
-
-                label: "Password"
-                placeholder: "Enter your password"
-
-                passwordField: true
-            }
-
-            // KEEP LOGGED IN + FORGOT PASSWORD
-
-            Row {
-                width: parent.width
-                height: 35
-                spacing: 4
-
-                CheckBox {
-                    id: rememberCheckbox
-
-                    checked: root.keepLoggedIn
-
-                    onCheckedChanged: root.keepLoggedIn = checked
-
-                    indicator.width: 19
-                    indicator.height: 19
-
-                    contentItem: Item {}
+                GlassInput {
+                    id: emailField
+                    width: parent.width
+                    label: "EMAIL ADDRESS"
+                    placeholderText: "you@example.com"
+                    emailField: true
                 }
 
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
+                GlassInput {
+                    id: passwordField
+                    width: parent.width
+                    label: "PASSWORD"
+                    placeholderText: "Enter your password"
+                    passwordField: true
+                }
 
-                    text: "Keep me logged in"
-
-                    color: "#A0AEC0"
-                    font.pixelSize: 12
-
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-
-                        onClicked: {
-                            rememberCheckbox.checked =
-                                    !rememberCheckbox.checked
+                Row {
+                    width: parent.width
+                    spacing: 8
+                    CheckBox {
+                        id: keepCheck
+                        checked: root.keepLoggedIn
+                        onCheckedChanged: root.keepLoggedIn = checked
+                        indicator.width: 18
+                        indicator.height: 18
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Keep me logged in"
+                        color: "#AAB6D1"
+                        font.pixelSize: 11
+                    }
+                    Item { width: 1; height: 1 }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Forgot password?"
+                        color: "#B7A7FF"
+                        font.pixelSize: 11
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.forgotPasswordRequested()
                         }
                     }
                 }
 
-                Item {
-                    Layout.fillWidth: true
-                }
-
                 Text {
-                    anchors.verticalCenter: parent.verticalCenter
-
-                    text: "Forgot password?"
-
-                    color: "#60A5FA"
-                    font.pixelSize: 12
-                    font.weight: Font.DemiBold
-
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-
-                        onClicked: root.forgotPasswordRequested()
-                    }
-                }
-            }
-
-            // VALIDATION MESSAGE
-
-            Text {
-                width: parent.width
-
-                text: root.validationMessage
-
-                color: "#F87171"
-                font.pixelSize: 12
-
-                wrapMode: Text.WordWrap
-                visible: text.length > 0
-            }
-
-            // SIGN IN BUTTON
-
-            CustomButton {
-                width: parent.width
-
-                text: authBackend.busy ? "Please wait..." : "Sign In"
-                enabled: !authBackend.busy
-
-                onClicked: {
-                    root.validationMessage = ""
-
-                    if (emailField.text.trim().length === 0) {
-                        root.validationMessage =
-                                "Please enter your email address."
-                        return
-                    }
-
-                    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
-                                emailField.text.trim())) {
-                        root.validationMessage =
-                                "Please enter a valid email address."
-                        return
-                    }
-
-                    if (passwordField.text.length === 0) {
-                        root.validationMessage =
-                                "Please enter your password."
-                        return
-                    }
-
-                    authBackend.login(
-                        emailField.text.trim(),
-                        passwordField.text,
-                        root.keepLoggedIn
-                    )
-                }
-            }
-
-            // SIGNUP NAVIGATION
-
-            Row {
-                anchors.horizontalCenter: parent.horizontalCenter
-
-                spacing: 5
-
-                Text {
-                    text: "Don't have an account?"
-
-                    color: "#A0AEC0"
-                    font.pixelSize: 13
+                    width: parent.width
+                    visible: root.validationMessage.length > 0
+                    text: root.validationMessage
+                    color: "#F38BA8"
+                    font.pixelSize: 11
+                    wrapMode: Text.WordWrap
                 }
 
-                Text {
-                    text: "Create account"
-
-                    color: "#60A5FA"
-
-                    font.pixelSize: 13
-                    font.weight: Font.DemiBold
-
-                    MouseArea {
-                        anchors.fill: parent
-
-                        cursorShape: Qt.PointingHandCursor
-
-                        onClicked: root.signupRequested()
+                GlassButton {
+                    width: parent.width
+                    height: 50
+                    text: authBackend.busy ? "Signing in..." : "Sign In"
+                    accent: "#7664E8"
+                    enabled: !authBackend.busy
+                    onClicked: {
+                        const email = emailField.text.trim()
+                        if (!email.length) {
+                            root.validationMessage = "Please enter your email address."
+                        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                            root.validationMessage = "Please enter a valid email address."
+                        } else if (!passwordField.text.length) {
+                            root.validationMessage = "Please enter your password."
+                        } else {
+                            root.validationMessage = ""
+                            authBackend.login(email, passwordField.text, root.keepLoggedIn)
+                        }
                     }
                 }
-            }
-        }
-
-        // ====================================================
-        // OTP VERIFICATION STAGE
-        // ====================================================
-
-        Column {
-            width: parent.width
-            spacing: 17
-
-            visible: root.loginStage === "otp"
-
-            Text {
-                width: parent.width
-
-                text: "A verification code has been sent to:"
-                color: "#A0AEC0"
-                font.pixelSize: 12
-
-                horizontalAlignment: Text.AlignHCenter
-            }
-
-            Text {
-                width: parent.width
-
-                text: emailField.text.trim()
-                color: "#FFFFFF"
-                font.pixelSize: 13
-                font.weight: Font.DemiBold
-
-                horizontalAlignment: Text.AlignHCenter
-            }
-
-            // SIX-DIGIT OTP INPUT
-
-            Item {
-                id: otpContainer
-
-                width: parent.width
-                height: 58
 
                 Row {
-                    anchors.fill: parent
-                    spacing: 10
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    spacing: 5
+                    Text { text: "New to Boogle?"; color: "#8392B2"; font.pixelSize: 12 }
+                    Text {
+                        text: "Create account"
+                        color: "#B7A7FF"
+                        font.pixelSize: 12
+                        font.bold: true
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.signupRequested()
+                        }
+                    }
+                }
+            }
 
-                    Repeater {
-                        model: 6
+            Column {
+                width: parent.width
+                spacing: 15
+                visible: root.loginStage === "otp"
 
-                        Rectangle {
-                            width: (otpContainer.width - 50) / 6
-                            height: 54
-
-                            radius: 9
-                            color: "#1A2440"
-
-                            border.width:
-                                otpInput.activeFocus &&
-                                index === otpInput.text.length &&
-                                otpInput.text.length < 6 ? 2 : 1
-
-                            border.color:
-                                otpInput.activeFocus &&
-                                index === otpInput.text.length &&
-                                otpInput.text.length < 6
-                                ? "#4F8BFF" : "#334B6D"
-
-                            Text {
-                                anchors.centerIn: parent
-
-                                text: index < otpInput.text.length
-                                      ? otpInput.text.charAt(index)
-                                      : ""
-
-                                color: "#FFFFFF"
-                                font.pixelSize: 23
-                                font.weight: Font.DemiBold
+                Item {
+                    width: parent.width
+                    height: 56
+                    Row {
+                        anchors.centerIn: parent
+                        spacing: 9
+                        Repeater {
+                            model: 6
+                            delegate: Rectangle {
+                                width: 43; height: 52
+                                radius: 12
+                                color: index === otpInput.text.length && otpInput.activeFocus
+                                    ? "#282344" : "#121D35"
+                                border.width: index === otpInput.text.length && otpInput.activeFocus ? 2 : 1
+                                border.color: index === otpInput.text.length && otpInput.activeFocus
+                                    ? "#A99BFF" : "#2D3A5B"
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: index < otpInput.text.length ? otpInput.text.charAt(index) : ""
+                                    color: "#FFFFFF"
+                                    font.pixelSize: 22
+                                    font.bold: true
+                                }
                             }
                         }
                     }
-                }
-
-                TextInput {
-                    id: otpInput
-
-                    anchors.fill: parent
-
-                    opacity: 0
-                    focus: root.loginStage === "otp"
-
-                    maximumLength: 6
-                    inputMethodHints: Qt.ImhDigitsOnly
-
-                    validator: RegularExpressionValidator {
-                        regularExpression: /[0-9]{0,6}/
+                    TextInput {
+                        id: otpInput
+                        anchors.fill: parent
+                        opacity: 0
+                        focus: root.loginStage === "otp"
+                        maximumLength: 6
+                        inputMethodHints: Qt.ImhDigitsOnly
+                        validator: RegularExpressionValidator { regularExpression: /[0-9]{0,6}/ }
                     }
-
-                    onTextChanged: otpError.text = ""
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-
-                    onClicked: otpInput.forceActiveFocus()
-                }
-            }
-
-            Text {
-                id: otpError
-
-                width: parent.width
-
-                text: ""
-                color: "#F87171"
-
-                font.pixelSize: 12
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.WordWrap
-            }
-
-            // VERIFY OTP BUTTON
-
-            CustomButton {
-                width: parent.width
-                height: 52
-
-                text: authBackend.busy
-                      ? "Verifying..."
-                      : "Verify & Sign In"
-
-                enabled: !authBackend.busy
-
-                onClicked: {
-                    otpError.text = ""
-
-                    if (otpInput.text.length !== 6) {
-                        otpError.text =
-                                "Please enter the complete 6-digit code."
-                        return
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: otpInput.forceActiveFocus()
                     }
-
-                    authBackend.verifyLoginOTP(
-                        emailField.text.trim(),
-                        otpInput.text,
-                        root.keepLoggedIn
-                    )
                 }
-            }
 
-            // RESEND OTP
+                Text {
+                    id: otpError
+                    width: parent.width
+                    text: ""
+                    visible: text.length > 0
+                    color: "#F38BA8"
+                    font.pixelSize: 11
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.WordWrap
+                }
 
-            Text {
-                width: parent.width
-
-                text: authBackend.busy ? "Please wait..." : "Resend OTP"
-                color: authBackend.busy ? "#64748B" : "#60A5FA"
-
-                font.pixelSize: 13
-                font.weight: Font.DemiBold
-
-                horizontalAlignment: Text.AlignHCenter
-
-                MouseArea {
-                    anchors.fill: parent
+                GlassButton {
+                    width: parent.width
+                    height: 50
+                    text: authBackend.busy ? "Verifying..." : "Verify & Sign In"
+                    accent: "#7664E8"
                     enabled: !authBackend.busy
-                    cursorShape: Qt.PointingHandCursor
-
                     onClicked: {
                         otpError.text = ""
-                        authBackend.resendLoginOTP(
-                            emailField.text.trim()
-                        )
+                        if (otpInput.text.length !== 6)
+                            otpError.text = "Please enter the complete 6-digit code."
+                        else
+                            authBackend.verifyLoginOTP(emailField.text.trim(), otpInput.text, root.keepLoggedIn)
+                    }
+                }
+
+                Text {
+                    width: parent.width
+                    text: authBackend.busy ? "Please wait..." : "Resend OTP"
+                    color: authBackend.busy ? "#64748B" : "#B7A7FF"
+                    font.pixelSize: 12
+                    font.bold: true
+                    horizontalAlignment: Text.AlignHCenter
+                    MouseArea {
+                        anchors.fill: parent
+                        enabled: !authBackend.busy
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            otpError.text = ""
+                            authBackend.resendLoginOTP(emailField.text.trim())
+                        }
+                    }
+                }
+
+                Text {
+                    width: parent.width
+                    text: "Back to credentials"
+                    color: "#8492B2"
+                    font.pixelSize: 11
+                    horizontalAlignment: Text.AlignHCenter
+                    MouseArea {
+                        anchors.fill: parent
+                        enabled: !authBackend.busy
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            root.loginStage = "credentials"
+                            otpInput.text = ""
+                            otpError.text = ""
+                            root.validationMessage = ""
+                        }
                     }
                 }
             }
 
-            // BACK TO LOGIN
-
-            Text {
+            Column {
                 width: parent.width
-
-                text: "Back to login"
-                color: "#A0AEC0"
-
-                font.pixelSize: 12
-                horizontalAlignment: Text.AlignHCenter
-
-                MouseArea {
-                    anchors.fill: parent
+                spacing: 14
+                visible: root.loginStage === "success"
+                Text {
+                    width: parent.width
+                    text: "✓"
+                    color: "#7CE6B1"
+                    font.pixelSize: 58
+                    font.bold: true
+                    horizontalAlignment: Text.AlignHCenter
+                }
+                GlassButton {
+                    width: parent.width
+                    height: 50
+                    text: "Continue to Boogle"
+                    accent: "#7664E8"
                     enabled: !authBackend.busy
-                    cursorShape: Qt.PointingHandCursor
-
-                    onClicked: {
-                        root.loginStage = "credentials"
-                        otpInput.text = ""
-                        otpError.text = ""
-                        root.validationMessage = ""
-                    }
-                }
-            }
-        }
-
-        // ====================================================
-        // SUCCESS STAGE
-        // ====================================================
-
-        Column {
-            width: parent.width
-            spacing: 15
-
-            visible: root.loginStage === "success"
-
-            Text {
-                width: parent.width
-
-                text: "✓"
-                color: "#4ADE80"
-
-                font.pixelSize: 60
-                font.weight: Font.Bold
-
-                horizontalAlignment: Text.AlignHCenter
-            }
-
-            Text {
-                width: parent.width
-
-                text: "You have successfully verified your login."
-                color: "#A0AEC0"
-
-                font.pixelSize: 13
-                wrapMode: Text.WordWrap
-
-                horizontalAlignment: Text.AlignHCenter
-            }
-
-            CustomButton {
-                width: parent.width
-                height: 52
-
-                text: "Continue"
-                enabled: !authBackend.busy
-
-                onClicked: {
-                    root.loginCompleted(emailField.text.trim())
+                    onClicked: root.loginCompleted(emailField.text.trim())
                 }
             }
         }
