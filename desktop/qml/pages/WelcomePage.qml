@@ -86,7 +86,7 @@ Item {
                                 id: label
                                 anchors.centerIn: parent
                                 text: modelData
-                                color: "#C7D0EA"
+                                color: '#000000'
                                 font.pixelSize: 9
                                 font.bold: true
                             }
