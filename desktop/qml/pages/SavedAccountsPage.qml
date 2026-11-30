@@ -1,193 +1,364 @@
 import QtQuick
-import QtQuick.Controls
-import QtQuick.Layouts
+import QtQuick.Controls.Basic
+
 import "../components/glass"
 
 Item {
     id: root
+
+    // The Python backend will provide this list.
+    // Each account: { account_id: string, email: string }
     property var accounts: []
+
+    // Never crash the page if the backend hands us undefined / null.
+    readonly property var safeAccounts: accounts ? accounts : []
+
     signal backRequested()
     signal refreshRequested()
     signal removeAccountRequested(string accountId)
 
-    AuroraBackground { id: aurora; anchors.fill: parent }
-
     Column {
         anchors.fill: parent
-        anchors.margins: 28
-        spacing: 16
+        anchors.leftMargin: 48
+        anchors.rightMargin: 48
+        anchors.topMargin: 12
+        anchors.bottomMargin: 36
+        spacing: 20
 
-        Row {
+        // ====================================================
+        // HEADER
+        // ====================================================
+
+        Reveal {
             width: parent.width
-            spacing: 14
+            delay: 0
 
-            Rectangle {
-                width: 48; height: 48
-                radius: 15
-                gradient: Gradient {
-                    GradientStop { position: 0; color: "#38BDF8" }
-                    GradientStop { position: 1; color: "#8B5CF6" }
-                }
-                Text {
-                    anchors.centerIn: parent
-                    text: "⌘"
-                    color: "#FFFFFF"
-                    font.pixelSize: 24
-                    font.bold: true
-                }
-            }
+            Item {
+                width: parent.width
+                height: 56
 
-            Column {
-                width: parent.width - 230
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 3
-                Text { text: "Saved Accounts"; color: "#FFFFFF"; font.pixelSize: 25; font.weight: Font.DemiBold }
-                Text { text: "Accounts stored on this computer"; color: "#91A2BF"; font.pixelSize: 11 }
-            }
-
-            GlassButton {
-                width: 82; height: 40
-                text: "Refresh"
-                accent: "#526DAA"
-                onClicked: root.refreshRequested()
-            }
-            GlassButton {
-                width: 70; height: 40
-                text: "Back"
-                accent: "#394763"
-                onClicked: root.backRequested()
-            }
-        }
-
-        GlassPanel {
-            backdrop: aurora
-            width: parent.width
-            height: 74
-            radius: 16
-            tint: "#111D35"
-            blurAmount: 20
-            Row {
-                anchors.fill: parent
-                anchors.margins: 16
-                spacing: 12
-                Text {
-                    text: "ⓘ"
-                    color: "#B7A7FF"
-                    font.pixelSize: 22
+                Item {
+                    id: headerIcon
+                    width: 52
+                    height: 52
                     anchors.verticalCenter: parent.verticalCenter
-                }
-                Text {
-                    width: parent.width - 40
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "These accounts are saved in your computer's secure storage. This list does not verify whether their tokens are valid."
-                    color: "#AAB6D1"
-                    font.pixelSize: 11
-                    wrapMode: Text.WordWrap
-                }
-            }
-        }
-
-        Row {
-            width: parent.width
-            Text {
-                text: "LOCAL ACCOUNTS"
-                color: "#7485A8"
-                font.pixelSize: 9
-                font.bold: true
-            }
-            Item { width: parent.width - countLabel.width - 100; height: 1 }
-            Text {
-                id: countLabel
-                text: root.accounts.length + " saved"
-                color: "#C0B8FF"
-                font.pixelSize: 11
-                font.bold: true
-            }
-        }
-
-        ListView {
-            id: accountList
-            width: parent.width
-            height: parent.height - 165
-            clip: true
-            spacing: 10
-            model: root.accounts
-
-            delegate: GlassPanel {
-                required property var modelData
-                backdrop: aurora
-                width: accountList.width
-                height: 82
-                radius: 17
-                tint: "#111D35"
-                blurAmount: 20
-
-                Row {
-                    anchors.fill: parent
-                    anchors.margins: 14
-                    spacing: 12
 
                     Rectangle {
-                        width: 44; height: 44
-                        radius: 14
-                        color: "#7C6CE526"
-                        border.color: "#A99BFF44"
-                        anchors.verticalCenter: parent.verticalCenter
-                        Text {
-                            anchors.centerIn: parent
-                            text: "●"
-                            color: "#B7A7FF"
-                            font.pixelSize: 19
+                        anchors.fill: parent
+                        radius: 18
+                        opacity: 0.55
+                        gradient: Gradient {
+                            GradientStop { position: 0.0; color: Theme.sky }
+                            GradientStop { position: 1.0; color: Theme.violet }
                         }
                     }
+                    GlassSurface {
+                        anchors.fill: parent
+                        radius: 18
+                        topColor: Qt.rgba(1, 1, 1, 0.30)
+                        midColor: Qt.rgba(1, 1, 1, 0.04)
+                        bottomColor: Qt.rgba(1, 1, 1, 0.03)
+                    }
+                    GlassText {
+                        anchors.centerIn: parent
+                        text: "⌘"
+                        font.pixelSize: 24
+                        font.weight: Font.Bold
+                    }
+                }
 
-                    Column {
-                        width: parent.width - 150
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 5
-                        Text {
-                            width: parent.width
-                            text: modelData.email
-                            color: "#FFFFFF"
-                            font.pixelSize: 13
-                            font.bold: true
-                            elide: Text.ElideRight
-                        }
-                        Text { text: "Saved on this device"; color: "#8192B3"; font.pixelSize: 10 }
+                Column {
+                    anchors.left: headerIcon.right
+                    anchors.leftMargin: 16
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 4
+
+                    GlassText {
+                        text: "Saved Accounts"
+                        font.pixelSize: 26
+                        font.weight: Font.Bold
+                        font.letterSpacing: -0.5
+                    }
+
+                    GlassText {
+                        text: "Accounts stored on this computer"
+                        color: Theme.textSecondary
+                        font.pixelSize: 13
+                    }
+                }
+
+                Row {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 12
+
+                    GlassButton {
+                        text: "Refresh"
+                        height: 42
+                        pixelSize: 13
+                        onClicked: root.refreshRequested()
                     }
 
                     GlassButton {
-                        width: 82; height: 36
+                        text: "Back"
+                        height: 42
+                        pixelSize: 13
+                        variant: "ghost"
+                        onClicked: root.backRequested()
+                    }
+                }
+            }
+        }
+
+        // ====================================================
+        // INFO CARD
+        // ====================================================
+
+        Reveal {
+            width: parent.width
+            delay: 80
+
+            GlassPanel {
+                width: parent.width
+                height: 76
+                radius: Theme.radiusLarge
+                frosted: false
+                shadowOpacity: 0.20
+
+                Row {
+                    anchors.fill: parent
+                    anchors.leftMargin: 22
+                    anchors.rightMargin: 22
+                    spacing: 16
+
+                    GlassText {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: "Remove"
-                        accent: "#A84D77"
-                        onClicked: root.removeAccountRequested(modelData.account_id)
+                        text: "ⓘ"
+                        color: Theme.sky
+                        font.pixelSize: 24
+                    }
+
+                    GlassText {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - 60
+                        text: "These accounts are saved in your computer's secure storage. "
+                              + "This list does not verify whether their tokens are valid."
+                        color: Theme.textSecondary
+                        font.pixelSize: 13
+                        wrapMode: Text.WordWrap
+                    }
+                }
+            }
+        }
+
+        // ====================================================
+        // COUNT
+        // ====================================================
+
+        Reveal {
+            width: parent.width
+            delay: 140
+
+            Item {
+                width: parent.width
+                height: 20
+
+                GlassText {
+                    anchors.left: parent.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Local accounts"
+                    color: Theme.textSecondary
+                    font.pixelSize: 13
+                    font.weight: Font.DemiBold
+                }
+
+                GlassText {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: root.safeAccounts.length + " saved"
+                    color: Theme.sky
+                    font.pixelSize: 13
+                    font.weight: Font.DemiBold
+                }
+            }
+        }
+
+        // ====================================================
+        // ACCOUNT LIST
+        // ====================================================
+
+        ListView {
+            id: accountList
+
+            width: parent.width
+            height: parent.height - y
+
+            clip: true
+            spacing: 12
+            model: root.safeAccounts
+
+            // Rows glide in one after another, and close the gap smoothly
+            // when one is removed.
+            populate: Transition {
+                SequentialAnimation {
+                    PropertyAction { property: "opacity"; value: 0 }
+                    PauseAnimation { duration: 200 + ViewTransition.index * 70 }
+                    ParallelAnimation {
+                        NumberAnimation { property: "opacity"; to: 1; duration: Theme.slow
+                            easing.type: Easing.BezierCurve; easing.bezierCurve: Theme.curve }
+                        NumberAnimation { property: "y"; from: ViewTransition.destination.y + 24
+                            duration: Theme.slow
+                            easing.type: Easing.BezierCurve; easing.bezierCurve: Theme.curve }
+                    }
+                }
+            }
+            add: Transition {
+                ParallelAnimation {
+                    NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.slow }
+                    NumberAnimation { property: "scale"; from: 0.92; to: 1; duration: Theme.slow
+                        easing.type: Easing.BezierCurve; easing.bezierCurve: Theme.curve }
+                }
+            }
+            remove: Transition {
+                ParallelAnimation {
+                    NumberAnimation { property: "opacity"; to: 0; duration: Theme.normal }
+                    NumberAnimation { property: "scale"; to: 0.92; duration: Theme.normal }
+                }
+            }
+            displaced: Transition {
+                NumberAnimation { property: "y"; duration: Theme.slow
+                    easing.type: Easing.BezierCurve; easing.bezierCurve: Theme.curve }
+            }
+
+            ScrollBar.vertical: ScrollBar {
+                policy: ScrollBar.AsNeeded
+                contentItem: Rectangle {
+                    implicitWidth: 6
+                    radius: 3
+                    color: Qt.rgba(1, 1, 1, parent.pressed ? 0.45 : 0.24)
+                }
+                background: Item {}
+            }
+
+            delegate: Item {
+                id: row
+
+                required property var modelData
+
+                width: accountList.width
+                height: 88
+
+                GlassPanel {
+                    anchors.fill: parent
+                    anchors.leftMargin: 2
+                    anchors.rightMargin: 2
+                    radius: Theme.radiusLarge
+                    frosted: false
+                    interactive: true
+                    shadowOpacity: 0.20
+
+                    Row {
+                        anchors.fill: parent
+                        anchors.leftMargin: 20
+                        anchors.rightMargin: 20
+                        spacing: 16
+
+                        // Account avatar
+                        Item {
+                            width: 48
+                            height: 48
+                            anchors.verticalCenter: parent.verticalCenter
+
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: 24
+                                opacity: 0.45
+                                gradient: Gradient {
+                                    GradientStop { position: 0.0; color: Theme.sky }
+                                    GradientStop { position: 1.0; color: Theme.violet }
+                                }
+                            }
+                            GlassSurface {
+                                anchors.fill: parent
+                                radius: 24
+                                topColor: Qt.rgba(1, 1, 1, 0.28)
+                                midColor: Qt.rgba(1, 1, 1, 0.04)
+                                bottomColor: Qt.rgba(1, 1, 1, 0.03)
+                                specular: false
+                            }
+                            GlassText {
+                                anchors.centerIn: parent
+                                text: row.modelData.email
+                                      ? row.modelData.email.charAt(0).toUpperCase() : "?"
+                                font.pixelSize: 18
+                                font.weight: Font.Bold
+                            }
+                        }
+
+                        Column {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width - 48 - 110 - 32
+                            spacing: 4
+
+                            GlassText {
+                                width: parent.width
+                                text: row.modelData.email
+                                font.pixelSize: 15
+                                font.weight: Font.DemiBold
+                                elide: Text.ElideRight
+                            }
+
+                            GlassText {
+                                text: "Saved on this device"
+                                color: Theme.textTertiary
+                                font.pixelSize: 12
+                            }
+                        }
+
+                        GlassButton {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 110
+                            height: 40
+                            text: "Remove"
+                            variant: "danger"
+                            pixelSize: 13
+                            onClicked: root.removeAccountRequested(row.modelData.account_id)
+                        }
                     }
                 }
             }
 
+            // ------------------------------------------------
+            // EMPTY STATE
+            // ------------------------------------------------
+
             Column {
                 anchors.centerIn: parent
-                spacing: 9
-                visible: root.accounts.length === 0
-                Text {
+                spacing: 12
+
+                opacity: root.safeAccounts.length === 0 ? 1 : 0
+                visible: opacity > 0.01
+                Behavior on opacity { NumberAnimation { duration: Theme.slow } }
+
+                GlassText {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: "◇"
-                    color: "#64759B"
-                    font.pixelSize: 38
+                    color: Theme.textTertiary
+                    font.pixelSize: 44
                 }
-                Text {
+
+                GlassText {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: "No saved accounts"
-                    color: "#DCE5F5"
-                    font.pixelSize: 15
-                    font.bold: true
+                    font.pixelSize: 18
+                    font.weight: Font.Bold
                 }
-                Text {
+
+                GlassText {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: "Accounts saved with Remember Me will appear here."
-                    color: "#8192B3"
-                    font.pixelSize: 11
+                    color: Theme.textSecondary
+                    font.pixelSize: 13
                 }
             }
         }
