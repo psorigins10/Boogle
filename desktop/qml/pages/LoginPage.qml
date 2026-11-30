@@ -1,321 +1,430 @@
 import QtQuick
-import QtQuick.Controls
+import QtQuick.Controls.Basic
+
+import "../components"
 import "../components/glass"
 
 Item {
     id: root
+
+    // Navigation signals.
     signal loginRequested(string email, string password, bool keepLoggedIn)
     signal signupRequested()
     signal forgotPasswordRequested()
     signal otpVerified(string email)
     signal loginCompleted(string email)
 
+    // UI state.
     property bool keepLoggedIn: false
     property string validationMessage: ""
     property string loginStage: "credentials"
 
-    AuroraBackground { id: aurora; anchors.fill: parent }
+    readonly property var emailPattern: /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+    // ========================================================
+    // ACTIONS
+    // ========================================================
+
+    // (Called from emailField so the id is not confused with its own
+    //  `passwordField` property name.)
+    function focusPassword() {
+        passwordField.inputField.forceActiveFocus()
+    }
+
+    function submitCredentials() {
+        root.validationMessage = ""
+
+        const email = emailField.text.trim()
+
+        if (email.length === 0) {
+            root.validationMessage = "Please enter your email address."
+            emailField.shake()
+            return
+        }
+
+        if (!root.emailPattern.test(email)) {
+            root.validationMessage = "Please enter a valid email address."
+            emailField.shake()
+            return
+        }
+
+        if (passwordField.text.length === 0) {
+            root.validationMessage = "Please enter your password."
+            passwordField.shake()
+            return
+        }
+
+        authBackend.login(email, passwordField.text, root.keepLoggedIn)
+    }
+
+    function submitOtp() {
+        otpError.text = ""
+
+        if (otpInput.text.length !== 6) {
+            otpError.text = "Please enter the complete 6-digit code."
+            otpInput.shake()
+            return
+        }
+
+        authBackend.verifyLoginOTP(
+            emailField.text.trim(),
+            otpInput.text,
+            root.keepLoggedIn
+        )
+    }
+
+    // ========================================================
+    // BACKEND CONNECTIONS
+    // ========================================================
 
     Connections {
         target: authBackend
+
         function onLoginOTPSent(email) {
             root.loginStage = "otp"
-            otpInput.text = ""
+            otpInput.clear()
             otpError.text = ""
             root.validationMessage = ""
-            otpInput.forceActiveFocus()
+            otpInput.focusInput()
         }
+
         function onLoginSucceeded(email) {
             root.loginStage = "success"
             otpError.text = ""
+            root.validationMessage = ""
         }
+
         function onLoginOTPResent(message) {
-            otpInput.text = ""
+            otpInput.clear()
             otpError.text = message
-            otpInput.forceActiveFocus()
         }
+
         function onErrorOccurred(message) {
-            if (root.loginStage === "otp")
+            if (root.loginStage === "otp") {
                 otpError.text = message
-            else
+                otpInput.shake()
+            } else {
                 root.validationMessage = message
+            }
         }
     }
 
+    // ========================================================
+    // GLASS CARD
+    // ========================================================
+
     GlassPanel {
         id: card
-        backdrop: aurora
-        width: 440
-        height: Math.min(parent.height - 46, root.loginStage === "otp" ? 490 : 535)
-        anchors.centerIn: parent
-        radius: 28
-        tint: "#101A33"
-        blurAmount: 26
+
+        width: 444
+        height: cardColumn.implicitHeight + 72
+
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.verticalCenter: parent.verticalCenter
+
+        radius: Theme.radiusXL
 
         Column {
-            anchors.fill: parent
-            anchors.margins: 34
-            spacing: 16
+            id: cardColumn
 
-            Image {
-                width: 52; height: 52
-                source: "../assets/boogle-mark.svg"
-                fillMode: Image.PreserveAspectFit
-                anchors.horizontalCenter: parent.horizontalCenter
+            x: 38
+            y: 36
+            width: parent.width - 76
+            spacing: 14
+
+            // ------------------------------------------------
+            // LOGO
+            // ------------------------------------------------
+
+            Reveal {
+                width: parent.width
+                delay: 40
+
+                Image {
+                    width: 62
+                    height: 62
+                    x: (parent.width - width) / 2
+                    source: "../assets/boogle-mark.svg"
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true
+                }
             }
 
-            Text {
-                width: parent.width
-                text: root.loginStage === "credentials" ? "Welcome back"
-                    : root.loginStage === "otp" ? "Check your inbox"
-                    : "You're signed in"
-                color: "#FFFFFF"
-                font.pixelSize: 27
-                font.weight: Font.DemiBold
-                horizontalAlignment: Text.AlignHCenter
-            }
+            // ------------------------------------------------
+            // HEADING
+            // ------------------------------------------------
 
-            Text {
+            Reveal {
                 width: parent.width
-                text: root.loginStage === "credentials"
-                    ? "Sign in to continue to your Boogle space."
-                    : root.loginStage === "otp"
-                        ? "Enter the 6-digit verification code sent to your email."
-                        : "Your login has been verified successfully."
-                color: "#9EACC9"
-                font.pixelSize: 12
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.WordWrap
-            }
+                delay: 110
 
-            Column {
-                width: parent.width
-                spacing: 12
-                visible: root.loginStage === "credentials"
-
-                GlassInput {
-                    id: emailField
+                Column {
                     width: parent.width
-                    label: "EMAIL ADDRESS"
-                    placeholderText: "you@example.com"
-                    emailField: true
+                    spacing: 6
+
+                    GlassText {
+                        width: parent.width
+                        text: root.loginStage === "credentials"
+                              ? "Welcome back!"
+                              : root.loginStage === "otp"
+                                ? "Verify your login"
+                                : "Login successful!"
+                        font.pixelSize: 30
+                        font.weight: Font.Bold
+                        font.letterSpacing: -0.5
+                        horizontalAlignment: Text.AlignHCenter
+                    }
+
+                    GlassText {
+                        width: parent.width
+                        text: root.loginStage === "credentials"
+                              ? "Sign in to continue to Boogle."
+                              : root.loginStage === "otp"
+                                ? "Enter the 6-digit verification code."
+                                : "Welcome back to Boogle."
+                        color: Theme.textSecondary
+                        font.pixelSize: 14
+                        horizontalAlignment: Text.AlignHCenter
+                        wrapMode: Text.WordWrap
+                    }
+                }
+            }
+
+            // ------------------------------------------------
+            // STAGES (the card morphs to the height of the active one)
+            // ------------------------------------------------
+
+            Item {
+                id: stageHost
+
+                width: parent.width
+                height: (root.loginStage === "credentials" ? credentialsStage
+                         : root.loginStage === "otp" ? otpStage
+                         : successStage).implicitHeight + 8
+
+                Behavior on height {
+                    NumberAnimation {
+                        duration: Theme.slow
+                        easing.type: Easing.BezierCurve
+                        easing.bezierCurve: Theme.curve
+                    }
                 }
 
-                GlassInput {
-                    id: passwordField
-                    width: parent.width
-                    label: "PASSWORD"
-                    placeholderText: "Enter your password"
-                    passwordField: true
-                }
+                // ====== CREDENTIALS ======
+                Column {
+                    id: credentialsStage
 
-                Row {
+                    y: 8 + (root.loginStage === "credentials" ? 0 : 16)
                     width: parent.width
-                    spacing: 8
-                    CheckBox {
-                        id: keepCheck
-                        checked: root.keepLoggedIn
-                        onCheckedChanged: root.keepLoggedIn = checked
-                        indicator.width: 18
-                        indicator.height: 18
+                    spacing: 14
+
+                    opacity: root.loginStage === "credentials" ? 1 : 0
+                    visible: opacity > 0.01
+                    enabled: root.loginStage === "credentials"
+
+                    Behavior on opacity { NumberAnimation { duration: Theme.normal } }
+                    Behavior on y {
+                        NumberAnimation { duration: Theme.slow; easing.type: Easing.BezierCurve
+                                          easing.bezierCurve: Theme.curve }
                     }
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: "Keep me logged in"
-                        color: "#AAB6D1"
-                        font.pixelSize: 11
+
+                    CustomTextField {
+                        id: emailField
+                        width: parent.width
+                        label: "Email address"
+                        placeholder: "Enter your email address"
+                        emailField: true
+                        enabled: !authBackend.busy
+                        onAccepted: root.focusPassword()
                     }
-                    Item { width: 1; height: 1 }
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: "Forgot password?"
-                        color: "#B7A7FF"
-                        font.pixelSize: 11
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
+
+                    CustomTextField {
+                        id: passwordField
+                        width: parent.width
+                        label: "Password"
+                        placeholder: "Enter your password"
+                        passwordField: true
+                        enabled: !authBackend.busy
+                        onAccepted: root.submitCredentials()
+                    }
+
+                    // Keep me logged in  +  Forgot password?
+                    Item {
+                        width: parent.width
+                        height: 30
+
+                        GlassCheck {
+                            anchors.left: parent.left
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "Keep me logged in"
+                            checked: root.keepLoggedIn
+                            onCheckedChanged: root.keepLoggedIn = checked
+                        }
+
+                        GlassLink {
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "Forgot password?"
+                            pixelSize: 12
                             onClicked: root.forgotPasswordRequested()
                         }
                     }
-                }
 
-                Text {
-                    width: parent.width
-                    visible: root.validationMessage.length > 0
-                    text: root.validationMessage
-                    color: "#F38BA8"
-                    font.pixelSize: 11
-                    wrapMode: Text.WordWrap
-                }
-
-                GlassButton {
-                    width: parent.width
-                    height: 50
-                    text: authBackend.busy ? "Signing in..." : "Sign In"
-                    accent: "#7664E8"
-                    enabled: !authBackend.busy
-                    onClicked: {
-                        const email = emailField.text.trim()
-                        if (!email.length) {
-                            root.validationMessage = "Please enter your email address."
-                        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-                            root.validationMessage = "Please enter a valid email address."
-                        } else if (!passwordField.text.length) {
-                            root.validationMessage = "Please enter your password."
-                        } else {
-                            root.validationMessage = ""
-                            authBackend.login(email, passwordField.text, root.keepLoggedIn)
-                        }
+                    GlassNotice {
+                        width: parent.width
+                        text: root.validationMessage
                     }
-                }
 
-                Row {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    spacing: 5
-                    Text { text: "New to Boogle?"; color: "#8392B2"; font.pixelSize: 12 }
-                    Text {
-                        text: "Create account"
-                        color: "#B7A7FF"
-                        font.pixelSize: 12
-                        font.bold: true
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
+                    CustomButton {
+                        width: parent.width
+                        text: authBackend.busy ? "Please wait..." : "Sign In"
+                        enabled: !authBackend.busy
+                        onClicked: root.submitCredentials()
+                    }
+
+                    Row {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        spacing: 6
+
+                        GlassText {
+                            text: "Don't have an account?"
+                            color: Theme.textSecondary
+                            font.pixelSize: 13
+                        }
+
+                        GlassLink {
+                            text: "Create account"
                             onClicked: root.signupRequested()
                         }
                     }
                 }
-            }
 
-            Column {
-                width: parent.width
-                spacing: 15
-                visible: root.loginStage === "otp"
+                // ====== OTP ======
+                Column {
+                    id: otpStage
 
-                Item {
+                    y: 8 + (root.loginStage === "otp" ? 0 : 16)
                     width: parent.width
-                    height: 56
-                    Row {
-                        anchors.centerIn: parent
-                        spacing: 9
-                        Repeater {
-                            model: 6
-                            delegate: Rectangle {
-                                width: 43; height: 52
-                                radius: 12
-                                color: index === otpInput.text.length && otpInput.activeFocus
-                                    ? "#282344" : "#121D35"
-                                border.width: index === otpInput.text.length && otpInput.activeFocus ? 2 : 1
-                                border.color: index === otpInput.text.length && otpInput.activeFocus
-                                    ? "#A99BFF" : "#2D3A5B"
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: index < otpInput.text.length ? otpInput.text.charAt(index) : ""
-                                    color: "#FFFFFF"
-                                    font.pixelSize: 22
-                                    font.bold: true
-                                }
-                            }
+                    spacing: 14
+
+                    opacity: root.loginStage === "otp" ? 1 : 0
+                    visible: opacity > 0.01
+                    enabled: root.loginStage === "otp"
+
+                    Behavior on opacity { NumberAnimation { duration: Theme.normal } }
+                    Behavior on y {
+                        NumberAnimation { duration: Theme.slow; easing.type: Easing.BezierCurve
+                                          easing.bezierCurve: Theme.curve }
+                    }
+
+                    Column {
+                        width: parent.width
+                        spacing: 3
+
+                        GlassText {
+                            width: parent.width
+                            text: "A verification code has been sent to:"
+                            color: Theme.textSecondary
+                            font.pixelSize: 12
+                            horizontalAlignment: Text.AlignHCenter
+                        }
+
+                        GlassText {
+                            width: parent.width
+                            text: emailField.text.trim()
+                            font.pixelSize: 14
+                            font.weight: Font.DemiBold
+                            horizontalAlignment: Text.AlignHCenter
+                            elide: Text.ElideMiddle
                         }
                     }
-                    TextInput {
+
+                    GlassOtpInput {
                         id: otpInput
-                        anchors.fill: parent
-                        opacity: 0
-                        focus: root.loginStage === "otp"
-                        maximumLength: 6
-                        inputMethodHints: Qt.ImhDigitsOnly
-                        validator: RegularExpressionValidator { regularExpression: /[0-9]{0,6}/ }
-                    }
-                    MouseArea {
-                        anchors.fill: parent
-                        onClicked: otpInput.forceActiveFocus()
-                    }
-                }
-
-                Text {
-                    id: otpError
-                    width: parent.width
-                    text: ""
-                    visible: text.length > 0
-                    color: "#F38BA8"
-                    font.pixelSize: 11
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.WordWrap
-                }
-
-                GlassButton {
-                    width: parent.width
-                    height: 50
-                    text: authBackend.busy ? "Verifying..." : "Verify & Sign In"
-                    accent: "#7664E8"
-                    enabled: !authBackend.busy
-                    onClicked: {
-                        otpError.text = ""
-                        if (otpInput.text.length !== 6)
-                            otpError.text = "Please enter the complete 6-digit code."
-                        else
-                            authBackend.verifyLoginOTP(emailField.text.trim(), otpInput.text, root.keepLoggedIn)
-                    }
-                }
-
-                Text {
-                    width: parent.width
-                    text: authBackend.busy ? "Please wait..." : "Resend OTP"
-                    color: authBackend.busy ? "#64748B" : "#B7A7FF"
-                    font.pixelSize: 12
-                    font.bold: true
-                    horizontalAlignment: Text.AlignHCenter
-                    MouseArea {
-                        anchors.fill: parent
+                        width: parent.width
                         enabled: !authBackend.busy
-                        cursorShape: Qt.PointingHandCursor
+                        onTextChanged: otpError.text = ""
+                        onCompleted: root.submitOtp()
+                    }
+
+                    GlassNotice {
+                        id: otpError
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                    }
+
+                    CustomButton {
+                        width: parent.width
+                        text: authBackend.busy ? "Verifying..." : "Verify & Sign In"
+                        enabled: !authBackend.busy
+                        onClicked: root.submitOtp()
+                    }
+
+                    GlassLink {
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        text: authBackend.busy ? "Please wait..." : "Resend OTP"
+                        enabled: !authBackend.busy
                         onClicked: {
                             otpError.text = ""
                             authBackend.resendLoginOTP(emailField.text.trim())
                         }
                     }
-                }
 
-                Text {
-                    width: parent.width
-                    text: "Back to credentials"
-                    color: "#8492B2"
-                    font.pixelSize: 11
-                    horizontalAlignment: Text.AlignHCenter
-                    MouseArea {
-                        anchors.fill: parent
+                    GlassLink {
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        text: "Back to login"
+                        linkColor: Theme.textSecondary
+                        pixelSize: 12
                         enabled: !authBackend.busy
-                        cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             root.loginStage = "credentials"
-                            otpInput.text = ""
+                            otpInput.clear()
                             otpError.text = ""
                             root.validationMessage = ""
                         }
                     }
                 }
-            }
 
-            Column {
-                width: parent.width
-                spacing: 14
-                visible: root.loginStage === "success"
-                Text {
+                // ====== SUCCESS ======
+                Column {
+                    id: successStage
+
+                    y: 8 + (root.loginStage === "success" ? 0 : 16)
                     width: parent.width
-                    text: "✓"
-                    color: "#7CE6B1"
-                    font.pixelSize: 58
-                    font.bold: true
-                    horizontalAlignment: Text.AlignHCenter
-                }
-                GlassButton {
-                    width: parent.width
-                    height: 50
-                    text: "Continue to Boogle"
-                    accent: "#7664E8"
-                    enabled: !authBackend.busy
-                    onClicked: root.loginCompleted(emailField.text.trim())
+                    spacing: 14
+
+                    opacity: root.loginStage === "success" ? 1 : 0
+                    visible: opacity > 0.01
+                    enabled: root.loginStage === "success"
+
+                    Behavior on opacity { NumberAnimation { duration: Theme.normal } }
+                    Behavior on y {
+                        NumberAnimation { duration: Theme.slow; easing.type: Easing.BezierCurve
+                                          easing.bezierCurve: Theme.curve }
+                    }
+
+                    SuccessMark {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        visible: root.loginStage === "success"
+                    }
+
+                    GlassText {
+                        width: parent.width
+                        text: "You have successfully verified your login."
+                        color: Theme.textSecondary
+                        font.pixelSize: 13
+                        wrapMode: Text.WordWrap
+                        horizontalAlignment: Text.AlignHCenter
+                    }
+
+                    CustomButton {
+                        width: parent.width
+                        text: "Continue"
+                        enabled: !authBackend.busy
+                        onClicked: root.loginCompleted(emailField.text.trim())
+                    }
                 }
             }
         }
