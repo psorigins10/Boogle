@@ -18,7 +18,7 @@ Implemented pages:
 - **Forgot password** — password-reset interface; the server-side reset workflow is not yet connected
 - **Dashboard** — authenticated home view with navigation and placeholder productivity sections
 
-Reusable QML components include CustomButton, CustomTextField, TitleBar, and WindowResizeHandler.
+Reusable QML components include CustomButton, CustomTextField, TitleBar, and WindowResizeHandler, plus the glass kit in `components/glass/` (see [LIQUID_GLASS.md](LIQUID_GLASS.md)).
 
 ## Authentication bridge
 
