@@ -1,261 +1,154 @@
-
 import QtQuick
 import QtQuick.Window
+import "glass"
 
-Rectangle {
+Item {
     id: titleBar
 
-    // The window that this title bar controls.
-    // Main.qml will pass its ApplicationWindow here.
+    // The window this title bar controls (Main.qml passes its ApplicationWindow).
     property var targetWindow
 
-    height: 64
-    color: "#661A2440"
+    readonly property bool maximized: targetWindow
+                                      && targetWindow.visibility === Window.Maximized
+    readonly property bool canMaximize: targetWindow && targetWindow.allowMaximize
 
-    // Bottom separator.
-    Rectangle {
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        visible: false
-        height: 1
-        color: "#334F8BFF"
+    function toggleMaximize() {
+        if (!canMaximize) return
+        if (maximized) targetWindow.showNormal()
+        else targetWindow.showMaximized()
     }
 
-    // --------------------------------------------------------
-    // BOOGLE BRANDING
-    // --------------------------------------------------------
+    height: 60
 
+    // ----------------------------------------------------------
+    // BRANDING
+    // ----------------------------------------------------------
     Row {
         id: branding
-
         anchors.left: parent.left
         anchors.leftMargin: 28
         anchors.verticalCenter: parent.verticalCenter
-
         spacing: 10
 
         Image {
-            width: 30
-            height: 34
-
+            width: 28
+            height: 32
+            anchors.verticalCenter: parent.verticalCenter
             source: "../assets/boogle-mark.svg"
             fillMode: Image.PreserveAspectFit
+            smooth: true
         }
 
-        Text {
-            text: "Boogle"
-
-            color: "#FFFFFF"
-
-            font.pixelSize: 21
-            font.weight: Font.DemiBold
-
+        GlassText {
             anchors.verticalCenter: parent.verticalCenter
+            text: "Boogle"
+            font.pixelSize: 19
+            font.weight: Font.DemiBold
         }
     }
 
-    // --------------------------------------------------------
-    // WINDOW CONTROL BUTTONS
-    // --------------------------------------------------------
-
-    Row {
-        id: windowControls
+    // ----------------------------------------------------------
+    // WINDOW CONTROLS - one floating glass capsule
+    // ----------------------------------------------------------
+    GlassPanel {
+        id: controls
 
         anchors.right: parent.right
-        anchors.rightMargin: 20
+        anchors.rightMargin: 22
         anchors.verticalCenter: parent.verticalCenter
 
-        spacing: 10
+        width: 3 * 38 + 2 * 4 + 12
+        height: 40
+        radius: 20
+        frosted: false
+        elevated: false
 
-        // MINIMIZE
-        Rectangle {
-            width: 36
-            height: 36
-            radius: 8
+        Row {
+            anchors.centerIn: parent
+            spacing: 4
 
-            color: minimizeArea.containsMouse
-                   ? "#334A5B78"
-                   : "transparent"
-
-            Text {
-                anchors.centerIn: parent
-
-                text: "—"
-                color: "#FFFFFF"
-                font.pixelSize: 18
-            }
-
-            MouseArea {
-                id: minimizeArea
-
-                anchors.fill: parent
-                hoverEnabled: true
-
-                onClicked: {
-                    if (!titleBar.targetWindow ||
-                        !titleBar.targetWindow.allowMaximize)
-                        return
-
-                    if (titleBar.targetWindow.visibility === Window.Maximized)
-                        titleBar.targetWindow.showNormal()
-                    else
-                        titleBar.targetWindow.showMaximized()
+            // ---- Minimise ----
+            Item {
+                width: 38; height: 28
+                Rectangle {
+                    anchors.fill: parent; radius: 14
+                    color: Qt.rgba(1, 1, 1, minArea.containsMouse ? 0.16 : 0)
+                    Behavior on color { ColorAnimation { duration: Theme.fast } }
+                }
+                WindowGlyph { glyph: "min" }
+                MouseArea {
+                    id: minArea
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: if (titleBar.targetWindow) titleBar.targetWindow.showMinimized()
                 }
             }
 
-            Behavior on color {
-                ColorAnimation { duration: 150 }
-            }
-        }
+            // ---- Maximise / restore ----
+            Item {
+                width: 38; height: 28
+                opacity: titleBar.canMaximize ? 1 : 0.35
+                Behavior on opacity { NumberAnimation { duration: Theme.normal } }
 
-
-        // MAXIMIZE / RESTORE
-        Rectangle {
-            id: maximizeButton
-
-            width: 36
-            height: 36
-            radius: 8
-
-            // Is maximizing currently allowed?
-            readonly property bool isEnabled: titleBar.targetWindow
-                                            && titleBar.targetWindow.allowMaximize
-
-            // No hover color when disabled.
-            color: !isEnabled
-                ? "transparent"
-                : maximizeArea.containsMouse
-                    ? "#334A5B78"
-                    : "transparent"
-
-            opacity: isEnabled ? 1.0 : 0.4
-
-            Text {
-                anchors.centerIn: parent
-
-                text: titleBar.targetWindow
-                    && titleBar.targetWindow.visibility === Window.Maximized
-                    ? "❐" : "□"
-
-                color: "#FFFFFF"
-                font.pixelSize: 17
-            }
-
-            MouseArea {
-                id: maximizeArea
-
-                anchors.fill: parent
-
-                // Disable all mouse interaction when maximizing is disabled.
-                enabled: maximizeButton.isEnabled
-                hoverEnabled: enabled
-
-                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-
-                onClicked: {
-                    if (!maximizeButton.isEnabled)
-                        return
-
-                    if (titleBar.targetWindow.visibility === Window.Maximized)
-                        titleBar.targetWindow.showNormal()
-                    else
-                        titleBar.targetWindow.showMaximized()
+                Rectangle {
+                    anchors.fill: parent; radius: 14
+                    color: Qt.rgba(1, 1, 1, maxArea.containsMouse && titleBar.canMaximize ? 0.16 : 0)
+                    Behavior on color { ColorAnimation { duration: Theme.fast } }
+                }
+                WindowGlyph { glyph: titleBar.maximized ? "restore" : "max" }
+                MouseArea {
+                    id: maxArea
+                    anchors.fill: parent
+                    enabled: titleBar.canMaximize
+                    hoverEnabled: true
+                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    onClicked: titleBar.toggleMaximize()
                 }
             }
 
-            Behavior on color {
-                ColorAnimation {
-                    duration: 150
+            // ---- Close ----
+            Item {
+                width: 38; height: 28
+                Rectangle {
+                    anchors.fill: parent; radius: 14
+                    color: closeArea.containsMouse ? Qt.rgba(0.98, 0.32, 0.42, 0.85) : Qt.rgba(1, 1, 1, 0)
+                    Behavior on color { ColorAnimation { duration: Theme.fast } }
                 }
-            }
-
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: 150
+                WindowGlyph { glyph: "close" }
+                MouseArea {
+                    id: closeArea
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: if (titleBar.targetWindow) titleBar.targetWindow.close()
                 }
-            }
-        }
-
-
-        // CLOSE
-        Rectangle {
-            width: 36
-            height: 36
-            radius: 8
-
-            color: closeArea.containsMouse
-                   ? "#DC3545"
-                   : "transparent"
-
-            Text {
-                anchors.centerIn: parent
-
-                text: "×"
-                color: "#FFFFFF"
-                font.pixelSize: 25
-            }
-
-            MouseArea {
-                id: closeArea
-
-                anchors.fill: parent
-                hoverEnabled: true
-
-                onClicked: {
-                    if (titleBar.targetWindow)
-                        titleBar.targetWindow.close()
-                }
-            }
-
-            Behavior on color {
-                ColorAnimation { duration: 150 }
             }
         }
     }
 
-    
-    // --------------------------------------------------------
-    // WINDOW DRAG AND DOUBLE-CLICK AREA
-    // --------------------------------------------------------
-
+    // ----------------------------------------------------------
+    // DRAG + DOUBLE-CLICK AREA
+    // ----------------------------------------------------------
     Item {
-        id: dragArea
-
         anchors.left: branding.right
         anchors.leftMargin: 12
-
-        anchors.right: windowControls.left
+        anchors.right: controls.left
         anchors.rightMargin: 8
-
         anchors.top: parent.top
         anchors.bottom: parent.bottom
 
-        // Drag the native window when the user moves the pointer.
         DragHandler {
             target: null
-
             onActiveChanged: {
-                if (active && titleBar.targetWindow) {
+                if (active && titleBar.targetWindow)
                     titleBar.targetWindow.startSystemMove()
-                }
             }
         }
 
-        // Double-click to maximize or restore.
         TapHandler {
             acceptedButtons: Qt.LeftButton
-
-            onDoubleTapped: {
-                if (!titleBar.targetWindow ||
-                    !titleBar.targetWindow.allowMaximize)
-                    return
-
-                if (titleBar.targetWindow.visibility === Window.Maximized)
-                    titleBar.targetWindow.showNormal()
-                else
-                    titleBar.targetWindow.showMaximized()
-            }
+            onDoubleTapped: titleBar.toggleMaximize()
         }
     }
 }
