@@ -1,5 +1,5 @@
 import QtQuick
-import QtQuick.Controls
+import QtQuick.Controls.Basic
 import QtQuick.Window
 
 // Reusable components and application pages.
@@ -18,10 +18,23 @@ ApplicationWindow {
     property bool allowMaximize: false
     property string currentUserEmail: ""
 
+    readonly property bool isMaximized: visibility === Window.Maximized
+
+    // True when the app should open straight into the dashboard.
+    // Debug flags win; otherwise use the persisted session.
+    readonly property bool startsAuthenticated:
+        debugStartPage === "dashboard"
+        || (debugStartPage === "" && authBackend.state === "AUTHENTICATED")
+
     onVisibilityChanged: function(visibility) {
         if (!allowMaximize && visibility === Window.Maximized) {
             showNormal()
         }
+    }
+
+    Component.onCompleted: {
+        if (startsAuthenticated)
+            allowMaximize = true
     }
 
     // ========================================================
@@ -32,7 +45,7 @@ ApplicationWindow {
     height: 720
 
     minimumWidth: allowMaximize ? 1024 : 1280
-    minimumHeight: allowMaximize ? 576 : 720
+    minimumHeight: allowMaximize ? 640 : 720
 
     maximumWidth: allowMaximize ? 16777215 : 1280
     maximumHeight: allowMaximize ? 16777215 : 720
@@ -45,174 +58,41 @@ ApplicationWindow {
 
 
     // ========================================================
-    // MAIN WINDOW BACKGROUND
+    // WINDOW SHELL
     // ========================================================
 
-    Rectangle {
-        id: windowBackground
-
+    Item {
+        id: shell
         anchors.fill: parent
 
-        radius: 16
-        clip: true
-
-        color: "#0B1020"
-
-        border.width: 1
-        border.color: "#4B4A91"
-
-        gradient: Gradient {
-            GradientStop {
-                position: 0.0
-                color: "#10132B"
-            }
-
-            GradientStop {
-                position: 0.5
-                color: "#0B1020"
-            }
-
-            GradientStop {
-                position: 1.0
-                color: "#11132F"
-            }
+        // Share the pointer position with the aurora + welcome parallax.
+        HoverHandler { id: pointerTracker }
+        Binding {
+            target: Theme
+            property: "pointerX"
+            value: pointerTracker.hovered && shell.width > 0
+                   ? pointerTracker.point.position.x / shell.width : 0.5
+            restoreMode: Binding.RestoreNone
+        }
+        Binding {
+            target: Theme
+            property: "pointerY"
+            value: pointerTracker.hovered && shell.height > 0
+                   ? pointerTracker.point.position.y / shell.height : 0.5
+            restoreMode: Binding.RestoreNone
         }
 
 
         // ====================================================
-        // ANIMATED PURPLE BACKGROUND GLOW
+        // LIVING BACKDROP  (every glass panel looks through this)
         // ====================================================
 
-        Rectangle {
-            id: purpleGlow
+        AuroraBackground {
+            id: aurora
+            anchors.fill: parent
 
-            width: 650
-            height: 500
-
-            x: -300
-            y: -310
-
-            radius: 250
-
-            gradient: Gradient {
-                GradientStop {
-                    position: 0.0
-                    color: "#8B5CF6"
-                }
-
-                GradientStop {
-                    position: 0.65
-                    color: "#5424A8"
-                }
-
-                GradientStop {
-                    position: 1.0
-                    color: "#00000000"
-                }
-            }
-
-            opacity: 0.38
-
-            NumberAnimation on x {
-                from: -300
-                to: -180
-                duration: 7000
-                loops: Animation.Infinite
-                easing.type: Easing.InOutSine
-            }
-
-            NumberAnimation on y {
-                from: -310
-                to: -250
-                duration: 8500
-                loops: Animation.Infinite
-                easing.type: Easing.InOutSine
-            }
-        }
-
-
-        // ====================================================
-        // ANIMATED BLUE BACKGROUND GLOW
-        // ====================================================
-
-        Rectangle {
-            id: blueGlow
-
-            width: 650
-            height: 450
-
-            x: parent.width - 280
-            y: parent.height - 220
-
-            radius: 225
-
-            gradient: Gradient {
-                GradientStop {
-                    position: 0.0
-                    color: "#2563EB"
-                }
-
-                GradientStop {
-                    position: 0.65
-                    color: "#3730A3"
-                }
-
-                GradientStop {
-                    position: 1.0
-                    color: "#00000000"
-                }
-            }
-
-            opacity: 0.32
-
-            NumberAnimation on x {
-                from: 1000
-                to: 850
-                duration: 9000
-                loops: Animation.Infinite
-                easing.type: Easing.InOutSine
-            }
-
-            NumberAnimation on y {
-                from: 500
-                to: 440
-                duration: 7500
-                loops: Animation.Infinite
-                easing.type: Easing.InOutSine
-            }
-        }
-
-
-        // ====================================================
-        // SUBTLE AMBIENT LIGHT
-        // ====================================================
-
-        Rectangle {
-            width: 350
-            height: 350
-
-            anchors.centerIn: parent
-
-            radius: 175
-
-            color: "#4338CA"
-            opacity: 0.045
-
-            SequentialAnimation on opacity {
-                loops: Animation.Infinite
-
-                NumberAnimation {
-                    to: 0.09
-                    duration: 3500
-                    easing.type: Easing.InOutSine
-                }
-
-                NumberAnimation {
-                    to: 0.035
-                    duration: 3500
-                    easing.type: Easing.InOutSine
-                }
-            }
+            // Square corners when maximised, rounded otherwise.
+            radius: root.isMaximized ? 0 : 20
         }
 
 
@@ -234,90 +114,64 @@ ApplicationWindow {
 
 
         // ====================================================
-        // WELCOME PAGE COMPONENT
+        // PAGE COMPONENTS
         // ====================================================
 
         Component {
             id: welcomePageComponent
 
             WelcomePage {
-
-                onGetStarted: {
-                    pageStack.push(loginPageComponent)
-                }
+                onGetStarted: pageStack.push(loginPageComponent)
             }
         }
-
-
-        // ====================================================
-        // SAVED ACCOUNTS PAGE COMPONENT
-        // ====================================================
 
         Component {
             id: savedAccountsPageComponent
 
             SavedAccountsPage {
-                onBackRequested: {
-                    pageStack.pop()
-                }
+                onBackRequested: pageStack.pop()
 
-                // These backend methods/properties need to be
-                // implemented in AuthBackend first.
-                accounts: authBackend.savedAccounts
+                // These backend members are not implemented in AuthBackend
+                // yet, so every access is guarded to avoid QML errors.
+                accounts: authBackend.savedAccounts !== undefined
+                          ? authBackend.savedAccounts : []
 
                 onRefreshRequested: {
-                    authBackend.loadSavedAccounts()
+                    if (authBackend.loadSavedAccounts)
+                        authBackend.loadSavedAccounts()
                 }
 
                 onRemoveAccountRequested: function(accountId) {
-                    authBackend.removeSavedAccount(accountId)
+                    if (authBackend.removeSavedAccount)
+                        authBackend.removeSavedAccount(accountId)
                 }
             }
         }
-
-
-        // ====================================================
-        // SIGNUP PAGE COMPONENT
-        // ====================================================
 
         Component {
             id: signupPageComponent
 
             SignupPage {
-                onLoginRequested: {
-                    pageStack.replace(loginPageComponent)
-                }
+                onLoginRequested: pageStack.replace(loginPageComponent)
             }
         }
-
-        // ========================================================
-        // LOGIN PAGE COMPONENT
-        // ========================================================
 
         Component {
             id: loginPageComponent
 
             LoginPage {
-
                 onLoginCompleted: function(email) {
                     root.currentUserEmail = email
                     root.allowMaximize = true
                     pageStack.replace(dashboardPageComponent)
                 }
 
-                onSignupRequested: {
-                    pageStack.replace(signupPageComponent)
-                }
+                onSignupRequested: pageStack.replace(signupPageComponent)
 
-                onForgotPasswordRequested: {
+                onForgotPasswordRequested:
                     pageStack.push(forgotPasswordPageComponent)
-                }
             }
         }
-
-        // ========================================================
-        // DASHBOARD PAGE COMPONENT
-        // ========================================================
 
         Component {
             id: dashboardPageComponent
@@ -339,10 +193,6 @@ ApplicationWindow {
             }
         }
 
-        // ====================================================
-        // FORGOT PASSWORD PAGE COMPONENT
-        // ====================================================
-    
         Component {
             id: forgotPasswordPageComponent
 
@@ -371,7 +221,7 @@ ApplicationWindow {
         // PAGE NAVIGATION
         // ====================================================
 
-        StackView {
+        GlassStackView {
             id: pageStack
 
             anchors {
@@ -381,182 +231,30 @@ ApplicationWindow {
                 bottom: parent.bottom
             }
 
-            clip: true
-
-            // Route according to the persisted authentication state.
-            // AuthBackend loads the Remember Me token before QML is loaded.
-            // Do not show Welcome/Login for a saved session.
-            Component.onCompleted: {
-                // Debug startup routes take priority over normal startup.
-                if (debugStartPage === "dashboard") {
-                    root.allowMaximize = true
-                    pageStack.replace(dashboardPageComponent)
-
-                } else if (debugStartPage === "login") {
-                    pageStack.replace(loginPageComponent)
-
-                } else if (debugStartPage === "welcome") {
-                    pageStack.replace(welcomePageComponent)
-
-                } else if (debugStartPage ==="savedAccounts") {
-                    pageStack.replace(savedAccountsPageComponent)
-                    
-                } else if (debugStartPage ==="signup") {
-                    pageStack.replace(signupPageComponent)
-                    
-                } else if (authBackend.state === "AUTHENTICATED") {
-                    // Normal startup: use the saved authentication state.
-                    root.allowMaximize = true
-                    pageStack.replace(dashboardPageComponent)
-                }
+            // Open on the right page straight away (no Welcome flash for a
+            // saved session). Debug flags take priority over normal startup.
+            initialItem: {
+                if (debugStartPage === "login")         return loginPageComponent
+                if (debugStartPage === "welcome")       return welcomePageComponent
+                if (debugStartPage === "savedAccounts") return savedAccountsPageComponent
+                if (debugStartPage === "signup")        return signupPageComponent
+                if (root.startsAuthenticated)           return dashboardPageComponent
+                return welcomePageComponent
             }
-
-            // Sets the initial page displayed by the StackView
-            initialItem: welcomePageComponent
-
-            // ------------------------------------------------
-            // PUSH ENTER
-            // ------------------------------------------------
-
-            pushEnter: Transition {
-                ParallelAnimation {
-                    NumberAnimation {
-                        property: "x"
-                        from: pageStack.width * 0.15
-                        to: 0
-
-                        duration: 300
-                        easing.type: Easing.OutCubic
-                    }
-
-                    NumberAnimation {
-                        property: "opacity"
-                        from: 0
-                        to: 1
-
-                        duration: 300
-                    }
-                }
-            }
+        }
 
 
-            // ------------------------------------------------
-            // PUSH EXIT
-            // ------------------------------------------------
+        // ====================================================
+        // WINDOW EDGE HIGHLIGHT
+        // ====================================================
 
-            pushExit: Transition {
-                ParallelAnimation {
-                    NumberAnimation {
-                        property: "x"
-                        from: 0
-                        to: -pageStack.width * 0.08
-
-                        duration: 250
-                        easing.type: Easing.OutCubic
-                    }
-
-                    NumberAnimation {
-                        property: "opacity"
-                        from: 1
-                        to: 0.5
-
-                        duration: 250
-                    }
-                }
-            }
-
-
-            // ------------------------------------------------
-            // POP ENTER
-            // ------------------------------------------------
-
-            popEnter: Transition {
-                ParallelAnimation {
-                    NumberAnimation {
-                        property: "x"
-                        from: -pageStack.width * 0.08
-                        to: 0
-
-                        duration: 300
-                        easing.type: Easing.OutCubic
-                    }
-
-                    NumberAnimation {
-                        property: "opacity"
-                        from: 0.5
-                        to: 1
-
-                        duration: 300
-                    }
-                }
-            }
-
-
-            // ------------------------------------------------
-            // POP EXIT
-            // ------------------------------------------------
-
-            popExit: Transition {
-                ParallelAnimation {
-                    NumberAnimation {
-                        property: "x"
-                        from: 0
-                        to: pageStack.width * 0.15
-
-                        duration: 250
-                        easing.type: Easing.OutCubic
-                    }
-
-                    NumberAnimation {
-                        property: "opacity"
-                        from: 1
-                        to: 0
-
-                        duration: 250
-                    }
-                }
-            }
-
-
-            // ------------------------------------------------
-            // REPLACE ENTER
-            // ------------------------------------------------
-
-            replaceEnter: Transition {
-                ParallelAnimation {
-                    NumberAnimation {
-                        property: "x"
-                        from: pageStack.width * 0.10
-                        to: 0
-
-                        duration: 280
-                        easing.type: Easing.OutCubic
-                    }
-
-                    NumberAnimation {
-                        property: "opacity"
-                        from: 0
-                        to: 1
-
-                        duration: 280
-                    }
-                }
-            }
-
-
-            // ------------------------------------------------
-            // REPLACE EXIT
-            // ------------------------------------------------
-
-            replaceExit: Transition {
-                NumberAnimation {
-                    property: "opacity"
-                    from: 1
-                    to: 0
-
-                    duration: 180
-                }
-            }
+        Rectangle {
+            anchors.fill: parent
+            radius: aurora.radius
+            color: "transparent"
+            border.width: 1
+            border.color: Qt.rgba(1, 1, 1, 0.14)
+            z: 900
         }
 
 
