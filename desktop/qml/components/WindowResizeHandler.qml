@@ -12,8 +12,11 @@ Item {
     property int thickness: 6
 
     // Don't allow manual resizing while maximized.
+    // The window is fixed-size until sign-in (allowMaximize), so the resize
+    // zones - and their resize cursors - stay off until then.
     readonly property bool canResize: targetWindow
                                       && targetWindow.visibility !== Window.Maximized
+                                      && targetWindow.allowMaximize
     enabled: canResize
 
     // --------------------------------------------------------
